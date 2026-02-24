@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================
+// Enums
+// ============================
+
+enum Role {
+  aluno
+  gerente
+}
+
+enum StatusMatricula {
+  ativa
+  cancelada
+}
+
+enum StatusPagamento {
+  pendente
+  pago
+  atrasado
+}
+
+// ============================
+// Models
+// ============================
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nome      String   @db.VarChar(200)
+  email     String   @unique @db.VarChar(200)
+  senhaHash String   @map("senha_hash") @db.VarChar(255)
+  telefone  String?  @db.VarChar(20)
+  role      Role     @default(aluno)
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  matriculas          Matricula[]
+  pagamentos          Pagamento[]         @relation("AlunoPagamentos")
+  pagamentosConfirmados Pagamento[]       @relation("GerentePagamentos")
+  refreshTokens       RefreshToken[]
+
+  @@map("usuarios")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  usuarioId Int      @map("usuario_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+model Modalidade {
+  id        Int      @id @default(autoincrement())
+  nome      String   @unique @db.VarChar(100)
+  descricao String?  @db.Text
+  ativa     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  professores ProfessorModalidade[]
+  turmas      Turma[]
+
+  @@map("modalidades")
+}
+
+model Professor {
+  id        Int      @id @default(autoincrement())
+  nome      String   @db.VarChar(200)
+  telefone  String?  @db.VarChar(20)
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  modalidades ProfessorModalidade[]
+  turmas      Turma[]
+
+  @@map("professores")
+}
+
+model ProfessorModalidade {
+  professorId  Int @map("professor_id")
+  modalidadeId Int @map("modalidade_id")
+
+  professor  Professor  @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  modalidade Modalidade @relation(fields: [modalidadeId], references: [id], onDelete: Cascade)
+
+  @@id([professorId, modalidadeId])
+  @@map("professor_modalidades")
+}
+
+model Turma {
+  id              Int      @id @default(autoincrement())
+  modalidadeId    Int      @map("modalidade_id")
+  professorId     Int      @map("professor_id")
+  diasSemana      String[] @map("dias_semana")
+  horarioInicio   String   @map("horario_inicio") @db.VarChar(5)  // "08:00"
+  horarioFim      String   @map("horario_fim") @db.VarChar(5)     // "09:30"
+  capacidadeMaxima Int     @map("capacidade_maxima")
+  ativa           Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  modalidade Modalidade  @relation(fields: [modalidadeId], references: [id])
+  professor  Professor   @relation(fields: [professorId], references: [id])
+  matriculas Matricula[]
+
+  @@map("turmas")
+}
+
+model Matricula {
+  id          Int              @id @default(autoincrement())
+  alunoId     Int              @map("aluno_id")
+  turmaId     Int              @map("turma_id")
+  status      StatusMatricula  @default(ativa)
+  canceladaEm DateTime?        @map("cancelada_em")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  aluno Usuario @relation(fields: [alunoId], references: [id])
+  turma Turma   @relation(fields: [turmaId], references: [id])
+
+  @@unique([alunoId, turmaId])
+  @@map("matriculas")
+}
+
+model Pagamento {
+  id             Int              @id @default(autoincrement())
+  alunoId        Int              @map("aluno_id")
+  mesReferencia  DateTime         @map("mes_referencia") @db.Date
+  valor          Decimal          @db.Decimal(10, 2)
+  status         StatusPagamento  @default(pendente)
+  dataPagamento  DateTime?        @map("data_pagamento")
+  confirmadoPor  Int?             @map("confirmado_por")
+  confirmadoEm   DateTime?        @map("confirmado_em")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  aluno   Usuario  @relation("AlunoPagamentos", fields: [alunoId], references: [id])
+  gerente Usuario? @relation("GerentePagamentos", fields: [confirmadoPor], references: [id])
+
+  @@unique([alunoId, mesReferencia])
+  @@map("pagamentos")
+}

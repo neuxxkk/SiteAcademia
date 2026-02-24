@@ -1,0 +1,13 @@
+node_modules/
+.env
+dist/
+
+# Backend
+backend/node_modules/
+backend/.env
+backend/prisma/migrations/
+
+# Frontend
+frontend/node_modules/
+frontend/.env
+frontend/dist/
