@@ -1,0 +1,136 @@
+# Plano Completo — Site Academia de Bairro
+
+---
+
+## Tecnologias
+
+**Front-end:** React com Tailwind CSS
+**Back-end:** Node.js com Express
+**Banco de dados:** PostgreSQL (Railway já oferece como serviço junto com o deploy)
+**Autenticação:** JWT simples
+**Deploy:** Railway
+
+---
+
+## Estrutura do Banco de Dados
+
+**usuarios**
+id, nome, email, senha (hash), telefone, role (aluno | gerente), criado_em
+
+**professores**
+id, nome, telefone, modalidades (array de texto, ex: ["Jiu-Jitsu", "Judô"])
+
+**turmas**
+id, modalidade, professor_id, dias_semana (ex: ["seg", "qua", "sex"]), horario, capacidade_maxima, ativa
+
+**matriculas**
+id, aluno_id, turma_id, criado_em
+
+**pagamentos**
+id, aluno_id, mes_referencia, status (pago | pendente), confirmado_por (gerente_id), confirmado_em
+
+---
+
+## Páginas e Telas
+
+### Área Pública (sem login)
+- Página inicial com nome da academia, modalidades oferecidas e horários
+- Tela de login
+- Tela de cadastro de aluno
+
+### Área do Aluno
+- **Início:** resumo da matrícula atual e status do pagamento do mês
+- **Turmas disponíveis:** lista com filtro por modalidade e horário, botão para se matricular
+- **Minha turma:** detalhes da turma em que está matriculado (professor, horários, modalidade)
+
+### Área do Gerente
+- **Dashboard:** total de alunos ativos, quantos pagaram no mês, quantos estão pendentes
+- **Alunos:** lista com nome, turma e status de pagamento, botão para confirmar pagamento manualmente
+- **Turmas:** listar, criar e editar turmas
+- **Professores:** listar, cadastrar e editar professores com suas modalidades
+
+---
+
+## Fluxos Principais
+
+**Cadastro e matrícula do aluno**
+O aluno se cadastra com nome, e-mail, telefone e senha. Após login, navega pelas turmas disponíveis e se matricula em uma. A matrícula não exige pagamento imediato — o gerente controla isso separadamente.
+
+**Controle de pagamento**
+Todo mês o sistema gera automaticamente um registro de pagamento com status "pendente" para cada aluno matriculado. O aluno paga presencialmente ou via Pix e o gerente entra no painel e marca como pago.
+
+**Cadastro de turmas**
+O gerente cria uma turma informando a modalidade, o professor responsável, os dias da semana, o horário e a capacidade máxima. Turmas cheias não aparecem como disponíveis para matrícula.
+
+**Cadastro de professores**
+O gerente cadastra o professor com nome, telefone e as modalidades em que tem formação. Ao criar uma turma, só aparecem professores com formação na modalidade escolhida.
+
+---
+
+## Regras de Negócio
+
+- Um aluno pode estar matriculado em mais de uma turma por vez (contanto que não haja conflito de horários)
+- Turmas com capacidade máxima atingida ficam indisponíveis
+- Só o gerente pode confirmar pagamentos
+- Só o gerente pode criar, editar ou desativar turmas e professores
+- Um professor só pode ser atribuído a turmas da sua modalidade
+
+---
+
+## Estrutura de Pastas do Projeto
+
+```
+academia/
+├── backend/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── routes/
+│   │   ├── middlewares/
+│   │   ├── models/
+│   │   └── index.js
+│   └── package.json
+├── frontend/
+│   ├── src/
+│   │   ├── pages/
+│   │   ├── components/
+│   │   ├── services/  (chamadas à API)
+│   │   └── main.jsx
+│   └── package.json
+└── railway.toml
+```
+
+---
+
+## Rotas da API
+
+**Autenticação**
+`POST /auth/register` — cadastro de aluno
+`POST /auth/login` — login de qualquer perfil
+
+**Turmas**
+`GET /turmas` — lista turmas disponíveis (público)
+`POST /turmas` — cria turma (gerente)
+`PUT /turmas/:id` — edita turma (gerente)
+
+**Professores**
+`GET /professores` — lista professores (gerente)
+`POST /professores` — cadastra professor (gerente)
+
+**Matrículas**
+`POST /matriculas` — aluno se matricula em uma turma
+`GET /matriculas/minha` — aluno vê sua matrícula
+
+**Pagamentos**
+`GET /pagamentos` — lista pagamentos do mês (gerente)
+`PUT /pagamentos/:id/confirmar` — gerente confirma pagamento
+
+**Alunos**
+`GET /alunos` — lista alunos com status (gerente)
+
+---
+
+## Deploy no Railway
+
+O projeto terá dois serviços no Railway: o back-end em Node.js e o banco PostgreSQL. O front-end pode ser hospedado gratuitamente na Vercel, apontando para a URL do back-end no Railway. A configuração é simples e não exige nenhum conhecimento de servidor.
+
+---
